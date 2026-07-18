@@ -47,14 +47,14 @@ class Polygon extends BasicGeometry {
     return other is Polygon && listEquals(vertices, other.vertices);
   }
 
-  bool containsRect(Rect rect) {
-    for (var item in [
-      rect.topLeft,
-      rect.topRight,
-      rect.bottomRight,
-      rect.bottomLeft,
-    ]) {
-      if (!containsPoint(item)) {
+  @override
+  bool containsPoint(Offset p, {double epsilon = 1e-9}) {
+    return ContainsUtil.pointInPolygon(p, vertices, epsilon: epsilon);
+  }
+
+  bool containsRect(Rect rect, {double epsilon = 1e-9}) {
+    for (var item in [rect.topLeft, rect.topRight, rect.bottomRight, rect.bottomLeft]) {
+      if (!containsPoint(item, epsilon: epsilon)) {
         return false;
       }
     }
@@ -117,8 +117,7 @@ class Polygon extends BasicGeometry {
 
     final lower = <Offset>[];
     for (final p in points) {
-      while (lower.length >= 2 &&
-          cross(lower[lower.length - 2], lower.last, p) <= 0) {
+      while (lower.length >= 2 && cross(lower[lower.length - 2], lower.last, p) <= 0) {
         lower.removeLast();
       }
       lower.add(p);
@@ -126,8 +125,7 @@ class Polygon extends BasicGeometry {
 
     final upper = <Offset>[];
     for (final p in points.reversed) {
-      while (upper.length >= 2 &&
-          cross(upper[upper.length - 2], upper.last, p) <= 0) {
+      while (upper.length >= 2 && cross(upper[upper.length - 2], upper.last, p) <= 0) {
         upper.removeLast();
       }
       upper.add(p);

@@ -38,10 +38,7 @@ abstract class BasicLine extends BasicGeometry {
     if (identical(other, this)) {
       return true;
     }
-    return other is BasicLine &&
-        other.start == start &&
-        other.end == end &&
-        other.runtimeType == runtimeType;
+    return other is BasicLine && other.start == start && other.end == end && other.runtimeType == runtimeType;
   }
 
   @override
@@ -71,20 +68,25 @@ class SegmentLine extends BasicLine {
   }
 
   @override
-  bool contains(BasicGeometry geom) => false;
+  bool contains(BasicGeometry geom, {double epsilon = 1e-9}) {
+    if (geom is! SegmentLine) {
+      return false;
+    }
+    return containsPoint(geom.start, epsilon: epsilon) && containsPoint(geom.end, epsilon: epsilon);
+  }
 
   @override
-  bool containsPoint(Offset p, {double eps = 1e-9}) {
-    eps = max(0, eps);
+  bool containsPoint(Offset p, {double epsilon = 1e-9}) {
+    epsilon = max(0, epsilon);
     final dx = p.dx;
     final dy = p.dy;
-    if (dy > max(start.dy, end.dy) + eps || dy < min(start.dy, end.dy) - eps) {
+    if (dy > max(start.dy, end.dy) + epsilon || dy < min(start.dy, end.dy) - epsilon) {
       return false;
     }
-    if (dx > max(start.dx, end.dx) + eps || dx < min(start.dx, end.dx) - eps) {
+    if (dx > max(start.dx, end.dx) + epsilon || dx < min(start.dx, end.dx) - epsilon) {
       return false;
     }
-    return distanceWithPoint(p) <= eps;
+    return distanceWithPoint(p) <= epsilon;
   }
 
   @override
@@ -121,12 +123,7 @@ class SegmentLine extends BasicLine {
   @override
   double distanceWithRect(Rect rect) {
     final line = geomFactory.createLineString3([start, end]);
-    final rr = geomFactory.createPolygon5([
-      rect.topLeft,
-      rect.topRight,
-      rect.bottomRight,
-      rect.bottomLeft,
-    ]);
+    final rr = geomFactory.createPolygon5([rect.topLeft, rect.topRight, rect.bottomRight, rect.bottomLeft]);
     return rr.distance(line);
   }
 
@@ -204,9 +201,7 @@ class SegmentLine extends BasicLine {
       return crossPointWithPolygon(geom);
     }
 
-    return BasicGeometry.pickCrossPoint(
-      asGeometry.intersection(geom.asGeometry),
-    );
+    return BasicGeometry.pickCrossPoint(asGeometry.intersection(geom.asGeometry));
   }
 
   @override
@@ -260,11 +255,7 @@ class SegmentLine extends BasicLine {
     return list;
   }
 
-  List<Offset> crossPointWithCircle(
-    Offset center,
-    double radius, {
-    double eps = 1e-10,
-  }) {
+  List<Offset> crossPointWithCircle(Offset center, double radius, {double eps = 1e-10}) {
     final d = end - start;
     final fx = start.x - center.x;
     final fy = start.y - center.y;
@@ -343,18 +334,16 @@ final class RayLine extends BasicLine {
   Offset get center => _proxyLine.center;
 
   @override
-  bool contains(BasicGeometry geom) => _proxyLine.contains(geom);
+  bool contains(BasicGeometry geom, {double epsilon = 1e-9}) => _proxyLine.contains(geom, epsilon: epsilon);
 
   @override
-  bool containsPoint(Offset p, {double eps = 1e-9}) =>
-      _proxyLine.containsPoint(p, eps: eps);
+  bool containsPoint(Offset p, {double epsilon = 1e-9}) => _proxyLine.containsPoint(p, epsilon: epsilon);
 
   @override
   List<Offset> crossPoint(BasicGeometry geom) => _proxyLine.crossPoint(geom);
 
   @override
-  List<Offset> crossPointWithRect(Rect rect) =>
-      _proxyLine.crossPointWithRect(rect);
+  List<Offset> crossPointWithRect(Rect rect) => _proxyLine.crossPointWithRect(rect);
 
   @override
   double distance(BasicGeometry geom) => _proxyLine.distance(geom);
@@ -366,8 +355,7 @@ final class RayLine extends BasicLine {
   double distanceWithRect(Rect rect) => _proxyLine.distanceWithRect(rect);
 
   @override
-  bool isOverlap(BasicGeometry geom, {double eps = 1e-9}) =>
-      _proxyLine.isOverlap(geom, eps: eps);
+  bool isOverlap(BasicGeometry geom, {double eps = 1e-9}) => _proxyLine.isOverlap(geom, eps: eps);
 
   @override
   bool isOverlapRect(Rect rect) => _proxyLine.isOverlapRect(rect);
@@ -408,18 +396,16 @@ final class Line extends BasicLine {
   Offset get center => _proxyLine.center;
 
   @override
-  bool contains(BasicGeometry geom) => _proxyLine.contains(geom);
+  bool contains(BasicGeometry geom, {double epsilon = 1e-9}) => _proxyLine.contains(geom, epsilon: epsilon);
 
   @override
-  bool containsPoint(Offset p, {double eps = 1e-9}) =>
-      _proxyLine.containsPoint(p, eps: eps);
+  bool containsPoint(Offset p, {double epsilon = 1e-9}) => _proxyLine.containsPoint(p, epsilon: epsilon);
 
   @override
   List<Offset> crossPoint(BasicGeometry geom) => _proxyLine.crossPoint(geom);
 
   @override
-  List<Offset> crossPointWithRect(Rect rect) =>
-      _proxyLine.crossPointWithRect(rect);
+  List<Offset> crossPointWithRect(Rect rect) => _proxyLine.crossPointWithRect(rect);
 
   @override
   double distance(BasicGeometry geom) => _proxyLine.distance(geom);
@@ -431,8 +417,7 @@ final class Line extends BasicLine {
   double distanceWithRect(Rect rect) => _proxyLine.distanceWithRect(rect);
 
   @override
-  bool isOverlap(BasicGeometry geom, {double eps = 1e-9}) =>
-      _proxyLine.isOverlap(geom, eps: eps);
+  bool isOverlap(BasicGeometry geom, {double eps = 1e-9}) => _proxyLine.isOverlap(geom, eps: eps);
 
   @override
   bool isOverlapRect(Rect rect) => _proxyLine.isOverlapRect(rect);
@@ -470,13 +455,6 @@ List<Offset> _extendLineSimple(Offset p1, Offset p2, {double? L}) {
 }
 
 double _defaultLineExtensionLength(Offset p1, Offset p2, double dist) {
-  final scale = [
-    p1.dx.abs(),
-    p1.dy.abs(),
-    p2.dx.abs(),
-    p2.dy.abs(),
-    dist,
-    1.0,
-  ].reduce(max);
+  final scale = [p1.dx.abs(), p1.dy.abs(), p2.dx.abs(), p2.dy.abs(), dist, 1.0].reduce(max);
   return max(scale * 1e6, 1e10);
 }

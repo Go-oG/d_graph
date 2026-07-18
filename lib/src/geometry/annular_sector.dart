@@ -132,6 +132,7 @@ final class AnnularSector {
   double get perimeter => _sweepRad * (outerRadius + innerRadius) + 2 * (outerRadius - innerRadius);
 
   bool contains(Offset p, {double epsilon = 1e-9}) {
+    epsilon = max(0, epsilon);
     if (!ContainsUtil.rectContainsPoint(_aabb, p, epsilon)) return false;
 
     final v = p - center;
@@ -244,6 +245,7 @@ final class AnnularSector {
   }
 
   static bool intersect(AnnularSector s1, AnnularSector s2, {double epsilon = 1e-9}) {
+    epsilon = max(0, epsilon);
     if (!IntersectUtil.rectsIntersect(s1.aabb, s2.aabb, epsilon: epsilon)) {
       return false;
     }
@@ -255,12 +257,12 @@ final class AnnularSector {
     double s2MidAngle = s2._startRad + s2._sweepRad / 2;
     double s2MidRadius = (s2.innerRadius + s2.outerRadius) / 2;
     Offset s2MidPoint = CoordUtil.circlePoint(s2MidRadius, s2MidAngle.asRadians, center: s2.center);
-    if (s1.contains(s2MidPoint)) return true;
+    if (s1.contains(s2MidPoint, epsilon: epsilon)) return true;
 
     double s1MidAngle = s1._startRad + s1._sweepRad / 2;
     double s1MidRadius = (s1.innerRadius + s1.outerRadius) / 2;
     Offset s1MidPoint = CoordUtil.circlePoint(s1MidRadius, s1MidAngle.asRadians, center: s1.center);
-    if (s2.contains(s1MidPoint)) return true;
+    if (s2.contains(s1MidPoint, epsilon: epsilon)) return true;
 
     List<Offset> s1Pts = s1.getBoundaryPoints();
     List<List<Offset>> s1Lines = [

@@ -16,8 +16,9 @@ final class ContainsUtil {
     required double outerRadius,
     required Angle startAngle,
     required Angle sweepAngle,
+    double epsilon = 1e-9,
   }) {
-    final epsilon = _defaultEpsilon;
+    epsilon = math.max(0, epsilon);
     if (sweepAngle.isZero || (outerRadius - innerRadius) <= epsilon) {
       return false;
     }
@@ -41,6 +42,7 @@ final class ContainsUtil {
     required Angle sweepAngle,
     double epsilon = _defaultEpsilon,
   }) {
+    epsilon = math.max(0, epsilon);
     final sweep = sweepAngle.radians;
     final sweepAbs = sweep.abs();
     if (sweepAbs <= epsilon) return false;
@@ -54,10 +56,17 @@ final class ContainsUtil {
     return _normalizeRadians(start - angle) <= sweepAbs + epsilon;
   }
 
-  static bool circleContainsPoint({required Offset point, required double radius, Offset center = Offset.zero}) {
+  static bool circleContainsPoint({
+    required Offset point,
+    required double radius,
+    Offset center = Offset.zero,
+    double epsilon = _defaultEpsilon,
+  }) {
+    epsilon = math.max(0, epsilon);
     final dx = point.dx - center.dx;
     final dy = point.dy - center.dy;
-    return dx * dx + dy * dy <= radius * radius;
+    final tolerantRadius = math.max(0, radius + epsilon);
+    return dx * dx + dy * dy <= tolerantRadius * tolerantRadius;
   }
 
   static bool isPointNearPath({
@@ -84,7 +93,7 @@ final class ContainsUtil {
     return false;
   }
 
-  static bool pointOnSegment(Offset p, Offset a, Offset b, {double epsilon = 1e-10}) {
+  static bool pointOnSegment(Offset p, Offset a, Offset b, {double epsilon = 1e-9}) {
     epsilon = math.max(0, epsilon);
     final dx = b.x - a.x;
     final dy = b.y - a.y;
@@ -110,26 +119,20 @@ final class ContainsUtil {
     double innerRadius,
     double outerRadius,
     Angle startAngle,
-    Angle endAngle,
-  ) {
-    num disSquared = math.pow(p.dx - center.dx, 2) + math.pow(p.dy - center.dy, 2);
-    num irSquared = math.pow(innerRadius, 2);
-    num orSquared = math.pow(outerRadius, 2);
-
-    if (disSquared < irSquared || disSquared > orSquared) {
+    Angle endAngle, {
+    double epsilon = 1e-9,
+  }) {
+    epsilon = math.max(0, epsilon);
+    final distance = (p - center).distance;
+    if (distance < innerRadius - epsilon || distance > outerRadius + epsilon) {
       return false;
     }
     Angle angle = math.atan2(p.dy - center.dy, p.dx - center.dx).asRadians.normalized;
-    final start = startAngle.normalized;
-    final end = endAngle.normalized;
-    if (start <= end) {
-      return angle >= start && angle <= end;
-    } else {
-      return angle >= start || angle <= end;
-    }
+    return angleInSweep(target: angle, startAngle: startAngle, sweepAngle: endAngle - startAngle, epsilon: epsilon);
   }
 
   static bool pointInPolygon(Offset p, List<Offset> polygon, {double epsilon = _defaultEpsilon}) {
+    epsilon = math.max(0, epsilon);
     if (polygon.isEmpty) {
       return false;
     }
@@ -181,10 +184,10 @@ final class ContainsUtil {
   }
 
   static bool rectContainsPoint(Rect rect, Offset point, [double epsilon = _defaultEpsilon]) {
+    epsilon = math.max(0, epsilon);
     return point.dx >= rect.left - epsilon &&
         point.dx <= rect.right + epsilon &&
         point.dy >= rect.top - epsilon &&
         point.dy <= rect.bottom + epsilon;
   }
-
 }

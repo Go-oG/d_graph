@@ -11,11 +11,7 @@ final class Triangle extends BasicGeometry {
   late final List<SegmentLine> lines;
 
   Triangle({required this.a, required this.b, required this.c}) {
-    lines = List.unmodifiable([
-      SegmentLine(a, b),
-      SegmentLine(b, c),
-      SegmentLine(c, a),
-    ]);
+    lines = List.unmodifiable([SegmentLine(a, b), SegmentLine(b, c), SegmentLine(c, a)]);
   }
 
   List<Offset> get vertices => [a, b, c];
@@ -23,36 +19,23 @@ final class Triangle extends BasicGeometry {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Triangle &&
-          runtimeType == other.runtimeType &&
-          a == other.a &&
-          b == other.b &&
-          c == other.c;
+      other is Triangle && runtimeType == other.runtimeType && a == other.a && b == other.b && c == other.c;
 
   @override
   int get hashCode => Object.hash(a, b, c);
 
   @override
-  bool containsPoint(Offset p, {double eps = 1e-9}) {
-    final ab = b - a;
-    final bc = c - b;
-    final ca = a - c;
-    final ap = p - a;
-    final bp = p - b;
-    final cp = p - c;
-    final cross1 = ab.cross(ap);
-    final cross2 = bc.cross(bp);
-    final cross3 = ca.cross(cp);
-    bool sameSign(double x, double y) => x * y >= -eps;
-    return sameSign(cross1, cross2) && sameSign(cross2, cross3);
+  bool containsPoint(Offset p, {double epsilon = 1e-9}) {
+    return ContainsUtil.pointInPolygon(p, vertices, epsilon: epsilon);
   }
 
   @override
-  bool contains(BasicGeometry geom) {
+  bool contains(BasicGeometry geom, {double epsilon = 1e-9}) {
+    epsilon = max(0, epsilon);
     if (geom is Circle) {
-      return _isContainsCircle(geom.center, geom.radius);
+      return _isContainsCircle(geom.center, geom.radius, epsilon: epsilon);
     }
-    return asGeometry.contains(geom.asGeometry);
+    return super.contains(geom, epsilon: epsilon);
   }
 
   @override
@@ -65,18 +48,12 @@ final class Triangle extends BasicGeometry {
   }
 
   @override
-  double distanceWithPoint(Offset p) =>
-      asGeometry.distance(geomFactory.createPoint4(p));
+  double distanceWithPoint(Offset p) => asGeometry.distance(geomFactory.createPoint4(p));
 
   @override
   double distanceWithRect(Rect rect) {
     final p1 = geomFactory.createPolygon5([a, b, c]);
-    final p2 = geomFactory.createPolygon5([
-      rect.topLeft,
-      rect.topRight,
-      rect.bottomRight,
-      rect.bottomLeft,
-    ]);
+    final p2 = geomFactory.createPolygon5([rect.topLeft, rect.topRight, rect.bottomRight, rect.bottomLeft]);
     return p1.distance(p2);
   }
 
@@ -117,8 +94,7 @@ final class Triangle extends BasicGeometry {
 
   @override
   double get area {
-    return (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y)).abs() /
-        2.0;
+    return (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y)).abs() / 2.0;
   }
 
   @override
@@ -150,23 +126,17 @@ final class Triangle extends BasicGeometry {
   }
 
   bool _isOverlapCircle(Offset center, double r) {
-    if ((a.x - center.x) * (a.x - center.x) +
-            (a.y - center.y) * (a.y - center.y) <=
-        r * r) {
+    if ((a.x - center.x) * (a.x - center.x) + (a.y - center.y) * (a.y - center.y) <= r * r) {
       return true;
     }
-    if ((b.x - center.x) * (b.x - center.x) +
-            (b.y - center.y) * (b.y - center.y) <=
-        r * r) {
+    if ((b.x - center.x) * (b.x - center.x) + (b.y - center.y) * (b.y - center.y) <= r * r) {
       return true;
     }
-    if ((c.x - center.x) * (c.x - center.x) +
-            (c.y - center.y) * (c.y - center.y) <=
-        r * r) {
+    if ((c.x - center.x) * (c.x - center.x) + (c.y - center.y) * (c.y - center.y) <= r * r) {
       return true;
     }
 
-    if (_pointInTriangle(center, a, b, c)) return true;
+    if (containsPoint(center)) return true;
 
     final d1 = _pointToSegmentDistance(center, a, b);
     final d2 = _pointToSegmentDistance(center, b, c);
@@ -174,8 +144,7 @@ final class Triangle extends BasicGeometry {
     return d1 <= r || d2 <= r || d3 <= r;
   }
 
-  List<Offset> _crossPointWithLine(SegmentLine line) =>
-      line.crossPointWithTriangle(this);
+  List<Offset> _crossPointWithLine(SegmentLine line) => line.crossPointWithTriangle(this);
 
   List<Offset> _crossPointWithCircle(Offset center, double radius) {
     List<Offset> resultList = [];
@@ -217,25 +186,12 @@ final class Triangle extends BasicGeometry {
     return sqrt(pow(p.x - projX, 2) + pow(p.y - projY, 2));
   }
 
-  bool _pointInTriangle(Offset p, Offset a, Offset b, Offset c) {
-    double cross(Offset p1, Offset p2, Offset p3) {
-      return (p2.x - p1.x) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.x - p1.x);
-    }
-
-    final c1 = cross(a, b, p);
-    final c2 = cross(b, c, p);
-    final c3 = cross(c, a, p);
-    final hasNeg = (c1 < 0) || (c2 < 0) || (c3 < 0);
-    final hasPos = (c1 > 0) || (c2 > 0) || (c3 > 0);
-    return !(hasNeg && hasPos);
-  }
-
-  bool _isContainsCircle(Offset center, double r) {
-    if (!_pointInTriangle(center, a, b, c)) return false;
+  bool _isContainsCircle(Offset center, double r, {double epsilon = 1e-9}) {
+    if (!containsPoint(center, epsilon: epsilon)) return false;
     final d1 = _pointToSegmentDistance(center, a, b);
     final d2 = _pointToSegmentDistance(center, b, c);
     final d3 = _pointToSegmentDistance(center, c, a);
-    return d1 >= r && d2 >= r && d3 >= r;
+    return d1 + epsilon >= r && d2 + epsilon >= r && d3 + epsilon >= r;
   }
 
   @override

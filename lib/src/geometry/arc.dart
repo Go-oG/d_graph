@@ -149,18 +149,19 @@ class Arc extends BasicGeometry {
   }
 
   @override
-  bool contains(BasicGeometry geom) {
+  bool contains(BasicGeometry geom, {double epsilon = 1e-9}) {
+    epsilon = m.max(0, epsilon);
     if (geom is Arc) {
-      return _containsArc(geom);
+      return _containsArc(geom, epsilon: epsilon);
     }
     if (geom is Circle) {
-      return _containsCircle(geom.radius, geom.center.x, geom.center.y);
+      return _containsCircle(geom.radius, geom.center.x, geom.center.y, epsilon: epsilon);
     }
-    return asGeometry.contains(geom.asGeometry);
+    return super.contains(geom, epsilon: epsilon);
   }
 
   @override
-  bool containsPoint(Offset p, {double eps = 1e-9}) => annularSector.contains(p, epsilon: eps);
+  bool containsPoint(Offset p, {double epsilon = 1e-9}) => annularSector.contains(p, epsilon: epsilon);
 
   @override
   bool isOverlap(BasicGeometry geom, {double eps = 1e-9}) {
@@ -184,20 +185,20 @@ class Arc extends BasicGeometry {
     return super.isOverlap(geom, eps: eps);
   }
 
-  bool _containsArc(Arc arc) {
-    if (arc.innerRadius < innerRadius || arc.outRadius > outRadius) {
+  bool _containsArc(Arc arc, {double epsilon = 1e-9}) {
+    if (arc.innerRadius < innerRadius - epsilon || arc.outRadius > outRadius + epsilon) {
       return false;
     }
-    return _angleContains(startAngle, endAngle, arc.startAngle, arc.endAngle);
+    return _angleContains(startAngle, endAngle, arc.startAngle, arc.endAngle, epsilon: epsilon);
   }
 
-  bool _angleContains(Angle aStart, Angle aEnd, Angle bStart, Angle bEnd) {
-    final aParts = _angleRanges(aStart, aEnd);
-    final bParts = _angleRanges(bStart, bEnd);
+  bool _angleContains(Angle aStart, Angle aEnd, Angle bStart, Angle bEnd, {double epsilon = 1e-9}) {
+    final aParts = _angleRanges(aStart, aEnd, epsilon: epsilon);
+    final bParts = _angleRanges(bStart, bEnd, epsilon: epsilon);
     for (final b in bParts) {
       var covered = false;
       for (final a in aParts) {
-        if (b.$1 >= a.$1 - 1e-10 && b.$2 <= a.$2 + 1e-10) {
+        if (b.$1 >= a.$1 - epsilon && b.$2 <= a.$2 + epsilon) {
           covered = true;
           break;
         }
@@ -209,21 +210,21 @@ class Arc extends BasicGeometry {
     return true;
   }
 
-  bool _containsCircle(double rCircle, double x, double y) {
+  bool _containsCircle(double rCircle, double x, double y, {double epsilon = 1e-9}) {
     final A = annularSector;
     final polar = CoordUtil.pointToPolar(x, y, center);
     final dist = polar.radius;
-    if (dist - rCircle < A.innerRadius || dist + rCircle > A.outerRadius) {
+    if (dist - rCircle < A.innerRadius - epsilon || dist + rCircle > A.outerRadius + epsilon) {
       return false;
     }
-    if (dist == 0) {
-      return rCircle <= (A.outerRadius) && rCircle >= (A.innerRadius);
+    if (dist <= epsilon) {
+      return rCircle <= A.outerRadius + epsilon && rCircle >= A.innerRadius - epsilon;
     }
     final angleCenter = polar.angle;
     final deltaAngle = asin(rCircle / dist).asRadians;
     final circleStart = angleCenter - deltaAngle;
     final circleEnd = angleCenter + deltaAngle;
-    return _angleContains(A.startAngle, A.endAngle, circleStart, circleEnd);
+    return _angleContains(A.startAngle, A.endAngle, circleStart, circleEnd, epsilon: epsilon);
   }
 
   @override
@@ -537,15 +538,15 @@ class Arc extends BasicGeometry {
     return _CornerTangents(cx: cx0, cy: cy0, x01: -ox, y01: -oy, x11: cx0 * (r1 / r - 1), y11: cy0 * (r1 / r - 1));
   }
 
-  static List<(double, double)> _angleRanges(Angle start, Angle end) {
+  static List<(double, double)> _angleRanges(Angle start, Angle end, {double epsilon = 1e-9}) {
     final rawSweep = end.radians - start.radians;
-    if (rawSweep.abs() >= 2 * pi - _epsilon) {
+    if (rawSweep.abs() >= 2 * pi - epsilon) {
       return const [(0, 2 * pi)];
     }
 
     final s = start.normalized.radians;
     final e = end.normalized.radians;
-    if ((e - s).abs() <= _epsilon) {
+    if ((e - s).abs() <= epsilon) {
       return [(s, s)];
     }
     if (e >= s) {

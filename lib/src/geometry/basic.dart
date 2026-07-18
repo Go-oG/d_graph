@@ -36,19 +36,15 @@ abstract class BasicGeometry {
   Rect get bbox;
 
   ///是否有重叠 这个和JTS中的overlap有区别
-  bool isOverlap(BasicGeometry geom, {double eps = 1e-9}) =>
-      asGeometry.intersects(geom.asGeometry);
+  bool isOverlap(BasicGeometry geom, {double eps = 1e-9}) => asGeometry.intersects(geom.asGeometry);
 
   ///是否有重叠 这个和JTS中的overlap有区别
   bool isOverlapRect(Rect rect) => asGeometry.intersects(rect.asGeometry);
 
-  List<Offset> crossPoint(BasicGeometry geom) =>
-      BasicGeometry.pickCrossPoint(asGeometry.intersection(geom.asGeometry));
+  List<Offset> crossPoint(BasicGeometry geom) => BasicGeometry.pickCrossPoint(asGeometry.intersection(geom.asGeometry));
 
   List<Offset> crossPointWithRect(Rect rect) {
-    return BasicGeometry.pickCrossPoint(
-      asGeometry.intersection(rect.asGeometry),
-    );
+    return BasicGeometry.pickCrossPoint(asGeometry.intersection(rect.asGeometry));
   }
 
   double distance(BasicGeometry geom) => asGeometry.distance(geom.asGeometry);
@@ -57,10 +53,28 @@ abstract class BasicGeometry {
 
   double distanceWithRect(Rect rect) => asGeometry.distance(rect.asGeometry);
 
-  bool contains(BasicGeometry geom) => asGeometry.contains(geom.asGeometry);
+  bool contains(BasicGeometry geom, {double epsilon = 1e-9}) {
+    epsilon = epsilon < 0 ? 0 : epsilon;
+    final source = asGeometry;
+    final target = geom.asGeometry;
+    if (source.contains(target)) {
+      return true;
+    }
+    if (epsilon == 0 || source.isEmpty() || target.isEmpty()) {
+      return false;
+    }
+    return source.buffer(epsilon).covers(target);
+  }
 
-  bool containsPoint(Offset p, {double eps = 1e-9}) =>
-      asGeometry.contains(p.asPoint);
+  bool containsPoint(Offset p, {double epsilon = 1e-9}) {
+    epsilon = epsilon < 0 ? 0 : epsilon;
+    final source = asGeometry;
+    final point = p.asPoint;
+    if (source.contains(point)) {
+      return true;
+    }
+    return epsilon > 0 && !source.isEmpty() && source.distance(point) <= epsilon;
+  }
 
   static List<Offset> pickCrossPoint(dt.Geometry? res) {
     if (res == null || res.isEmpty()) {

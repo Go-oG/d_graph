@@ -14,10 +14,7 @@ final class Circle extends BasicGeometry {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is Circle &&
-          runtimeType == other.runtimeType &&
-          center == other.center &&
-          radius == other.radius;
+      other is Circle && runtimeType == other.runtimeType && center == other.center && radius == other.radius;
 
   @override
   int get hashCode => Object.hash(center, radius);
@@ -32,22 +29,17 @@ final class Circle extends BasicGeometry {
   Rect get bbox => Rect.fromCircle(center: center, radius: radius);
 
   @override
-  bool containsPoint(Offset p, {double eps = 1e-9}) {
-    return (((p - center).distanceSquared) - (radius * radius)) <= eps;
+  bool containsPoint(Offset p, {double epsilon = 1e-9}) {
+    epsilon = max(0, epsilon);
+    final tolerantRadius = max(0, radius + epsilon);
+    return (p - center).distanceSquared <= tolerantRadius * tolerantRadius;
   }
 
-  bool containsRect(Rect rect) {
-    bool contains(double x, double y) {
-      final dx = x - center.dx;
-      final dy = y - center.dy;
-      final dist2 = dx * dx + dy * dy;
-      return dist2 < radius * radius;
-    }
-
-    return contains(rect.left, rect.top) &&
-        contains(rect.right, rect.top) &&
-        contains(rect.right, rect.bottom) &&
-        contains(rect.left, rect.bottom);
+  bool containsRect(Rect rect, {double epsilon = 1e-9}) {
+    return containsPoint(rect.topLeft, epsilon: epsilon) &&
+        containsPoint(rect.topRight, epsilon: epsilon) &&
+        containsPoint(rect.bottomRight, epsilon: epsilon) &&
+        containsPoint(rect.bottomLeft, epsilon: epsilon);
   }
 
   @override
@@ -99,12 +91,7 @@ final class Circle extends BasicGeometry {
   @override
   bool isOverlap(BasicGeometry geom, {double eps = 1e-9}) {
     if (geom is Circle) {
-      return IntersectUtil.intersectWithCircle(
-        center,
-        radius,
-        geom.center,
-        geom.radius,
-      );
+      return IntersectUtil.intersectWithCircle(center, radius, geom.center, geom.radius);
     }
     if (geom is BasicLine) {
       return _isCrossLine(geom, eps: eps);
@@ -164,12 +151,7 @@ final class Circle extends BasicGeometry {
   }
 
   bool _isCrossLine(BasicLine line, {double eps = 1e-9}) {
-    return IntersectUtil.intersectLineWithCircle(
-      line.start,
-      line.end,
-      center,
-      radius,
-    );
+    return IntersectUtil.intersectLineWithCircle(line.start, line.end, center, radius);
   }
 
   bool _isCrossTriangle(Triangle triangle) {
@@ -198,8 +180,7 @@ final class Circle extends BasicGeometry {
     return false;
   }
 
-  List<Offset> _crossPointWithLine(SegmentLine line) =>
-      line.crossPointWithCircle(center, radius);
+  List<Offset> _crossPointWithLine(SegmentLine line) => line.crossPointWithCircle(center, radius);
 
   List<Offset> _crossPointWithTriangle(Triangle triangle) {
     List<Offset> list = [];
@@ -249,8 +230,7 @@ final class Circle extends BasicGeometry {
     return list;
   }
 
-  double _distanceWithLine(SegmentLine line) =>
-      line.distanceWithCircle(center, radius);
+  double _distanceWithLine(SegmentLine line) => line.distanceWithCircle(center, radius);
 
   double _distanceWithCircle(Offset center, double radius) {
     final u = center - this.center;
@@ -289,12 +269,7 @@ final class Circle extends BasicGeometry {
 
   @override
   dt.Geometry buildGeometry() {
-    List<Offset> list = AnnularSectorFactory.buildPoints(
-      radius,
-      Angle.zero,
-      Angle.radians(2 * pi - 0.0001),
-      center,
-    );
+    List<Offset> list = AnnularSectorFactory.buildPoints(radius, Angle.zero, Angle.radians(2 * pi - 0.0001), center);
     return geomFactory.createPolygon5(list);
   }
 }

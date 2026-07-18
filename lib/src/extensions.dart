@@ -7,15 +7,15 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/painting.dart';
 
 extension RectExt on Rect {
-  bool contains2(Offset offset) {
-    return offset.dx >= left &&
-        offset.dx <= right &&
-        offset.dy >= top &&
-        offset.dy <= bottom;
+  bool contains2(Offset offset, {double epsilon = 1e-9}) {
+    return offset.dx >= left - epsilon &&
+        offset.dx <= right + epsilon &&
+        offset.dy >= top - epsilon &&
+        offset.dy <= bottom + epsilon;
   }
 
-  bool contains3(num x, num y) {
-    return x >= left && x <= right && y >= top && y <= bottom;
+  bool contains3(num x, num y, {double epsilon = 1e-9}) {
+    return x >= left - epsilon && x <= right + epsilon && y >= top - epsilon && y <= bottom + epsilon;
   }
 
   String toString2() {
@@ -27,12 +27,7 @@ extension RectExt on Rect {
     if (left == 0 && right == 0 && top == 0 && bottom == 0) {
       return this;
     }
-    return Rect.fromLTRB(
-      this.left + left,
-      this.top + top,
-      this.right - right,
-      this.bottom - bottom,
-    );
+    return Rect.fromLTRB(this.left + left, this.top + top, this.right - right, this.bottom - bottom);
   }
 
   double get centerX {
@@ -49,10 +44,7 @@ extension RectExt on Rect {
     double xMax = right;
     double yMax = bottom;
     for (var point in polygon.vertices) {
-      if (point.dx < xMin ||
-          point.dx > xMax ||
-          point.dy < yMin ||
-          point.dy > yMax) {
+      if (point.dx < xMin || point.dx > xMax || point.dy < yMin || point.dy > yMax) {
         return false;
       }
     }
@@ -69,12 +61,7 @@ extension RectExt on Rect {
     return path;
   }
 
-  dt.Geometry get asGeometry => geomFactory.createPolygon5([
-    topLeft,
-    topRight,
-    bottomRight,
-    bottomLeft,
-  ], true);
+  dt.Geometry get asGeometry => geomFactory.createPolygon5([topLeft, topRight, bottomRight, bottomLeft], true);
 }
 
 extension RRectExt on RRect {
@@ -82,29 +69,13 @@ extension RRectExt on RRect {
     final path = Path();
     path.moveTo(left + tlRadiusX, top);
     path.lineTo(right - trRadiusX, top);
-    path.arcToPoint(
-      Offset(right, top + trRadiusY),
-      radius: trRadius,
-      clockwise: false,
-    );
+    path.arcToPoint(Offset(right, top + trRadiusY), radius: trRadius, clockwise: false);
     path.lineTo(right, bottom - brRadiusY);
-    path.arcToPoint(
-      Offset(right - brRadiusX, bottom),
-      radius: brRadius,
-      clockwise: false,
-    );
+    path.arcToPoint(Offset(right - brRadiusX, bottom), radius: brRadius, clockwise: false);
     path.lineTo(left + blRadiusX, bottom);
-    path.arcToPoint(
-      Offset(left, bottom - blRadiusY),
-      radius: blRadius,
-      clockwise: false,
-    );
+    path.arcToPoint(Offset(left, bottom - blRadiusY), radius: blRadius, clockwise: false);
     path.lineTo(left, top + tlRadiusY);
-    path.arcToPoint(
-      Offset(left + tlRadiusX, top),
-      radius: tlRadius,
-      clockwise: false,
-    );
+    path.arcToPoint(Offset(left + tlRadiusX, top), radius: tlRadius, clockwise: false);
     path.close();
     return path;
   }
@@ -141,18 +112,12 @@ extension OffsetExt on Offset {
   }
 
   bool inLine(Offset p1, Offset p2, {double deviation = 4}) {
-    return Line(p1, p2).containsPoint(this, eps: deviation);
+    return Line(p1, p2).containsPoint(this, epsilon: deviation);
   }
 
   bool inPolygon(List<Offset> list) => Polygon(list).containsPoint(this);
 
-  bool inSector(
-    num innerRadius,
-    num outerRadius,
-    Angle startAngle,
-    Angle sweepAngle, {
-    Offset center = Offset.zero,
-  }) {
+  bool inSector(num innerRadius, num outerRadius, Angle startAngle, Angle sweepAngle, {Offset center = Offset.zero}) {
     double d1 = distance2(center);
     if (d1 > outerRadius || d1 < innerRadius) {
       return false;
@@ -199,10 +164,8 @@ extension OffsetExt on Offset {
   ///顺时针 angle 为正数
   Offset rotate(Angle angle, {Offset center = Offset.zero}) {
     angle = angle.normalized;
-    double x =
-        (dx - center.dx) * angle.cos - (dy - center.dy) * angle.sin + center.dx;
-    double y =
-        (dx - center.dx) * angle.sin + (dy - center.dy) * angle.cos + center.dy;
+    double x = (dx - center.dx) * angle.cos - (dy - center.dy) * angle.sin + center.dx;
+    double y = (dx - center.dx) * angle.sin + (dy - center.dy) * angle.cos + center.dy;
     return Offset(x, y);
   }
 
@@ -218,12 +181,8 @@ extension OffsetExt on Offset {
   }
 
   Offset symmetryPoint(Offset start, Offset end) {
-    double v1 =
-        (dx - start.dx) * (end.dx - start.dx) +
-        (dy - start.dy) * (end.dy - start.dy);
-    double v2 =
-        (end.dx - start.dx) * (end.dx - start.dx) +
-        (end.dy - start.dy) * (end.dy - start.dy);
+    double v1 = (dx - start.dx) * (end.dx - start.dx) + (dy - start.dy) * (end.dy - start.dy);
+    double v2 = (end.dx - start.dx) * (end.dx - start.dx) + (end.dy - start.dy) * (end.dy - start.dy);
     double t = v1 / v2;
     double qdx = start.dx + (end.dx - start.dx) * t;
     double qdy = start.dy + (end.dy - start.dy) * t;
@@ -276,10 +235,7 @@ extension PathExt on Path {
         m4.translateByDouble(zone.width / 2, zone.height / 2, 0, 1);
         m4.scaleByDouble(xScale, yScale, 1, 1);
         m4.translateByDouble(-zone.width / 2, -zone.height / 2, 0, 1);
-        canvas.drawPath(
-          path.shift(shadow.offset).transform(m4.storage),
-          shadowPainter,
-        );
+        canvas.drawPath(path.shift(shadow.offset).transform(m4.storage), shadowPainter);
       }
     }
   }
@@ -294,11 +250,7 @@ extension PathExt on Path {
     if (dashLength <= 0 || dashGapLength <= 0) {
       throw ArgumentError('dash values must be > 0');
     }
-    final properties = _DashedProperties(
-      path: Path(),
-      dashLength: dashLength,
-      dashGapLength: dashGapLength,
-    );
+    final properties = _DashedProperties(path: Path(), dashLength: dashLength, dashGapLength: dashGapLength);
     final metricsIterator = computeMetrics().iterator;
     while (metricsIterator.moveNext()) {
       final metric = metricsIterator.current;
@@ -328,10 +280,7 @@ extension PathExt on Path {
       throw ArgumentError('dash values must be > 0');
     }
 
-    final double patternLength = pattern.fold<double>(
-      0.0,
-      (previous, element) => previous + element,
-    );
+    final double patternLength = pattern.fold<double>(0.0, (previous, element) => previous + element);
 
     int patIndex = 0;
     double patRemaining = pattern[0];
@@ -371,9 +320,7 @@ extension PathExt on Path {
 
       while (localPos + eps < subLen) {
         final double available = subLen - localPos;
-        final double consume = (patRemaining <= available)
-            ? patRemaining
-            : available;
+        final double consume = (patRemaining <= available) ? patRemaining : available;
 
         if (draw && pendingStart == null) {
           final t = pm.getTangentForOffset(localPos);
@@ -565,17 +512,14 @@ class _DashedProperties {
   num _remainingDashGapLength;
   bool _previousWasDash;
 
-  _DashedProperties({
-    required this.path,
-    required num dashLength,
-    required num dashGapLength,
-  }) : assert(dashLength > 0.0, 'dashLength must be > 0.0'),
-       assert(dashGapLength > 0.0, 'dashGapLength must be > 0.0'),
-       _dashLength = dashLength,
-       _remainingDashLength = dashLength,
-       _remainingDashGapLength = dashGapLength,
-       _previousWasDash = false,
-       extractedPathLength = 0.0;
+  _DashedProperties({required this.path, required num dashLength, required num dashGapLength})
+    : assert(dashLength > 0.0, 'dashLength must be > 0.0'),
+      assert(dashGapLength > 0.0, 'dashGapLength must be > 0.0'),
+      _dashLength = dashLength,
+      _remainingDashLength = dashLength,
+      _remainingDashGapLength = dashGapLength,
+      _previousWasDash = false,
+      extractedPathLength = 0.0;
 
   bool get addDashNext {
     if (!_previousWasDash || _remainingDashLength != _dashLength) {

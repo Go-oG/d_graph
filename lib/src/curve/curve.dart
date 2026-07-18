@@ -100,17 +100,18 @@ class Curve {
     return d1 + d4;
   }
 
-  bool contains(Offset point) {
-    if (!boundary.contains2(point)) {
+  bool contains(Offset point, {double epsilon = 1e-9}) {
+    epsilon = epsilon < 0 ? 0 : epsilon;
+    if (!boundary.contains2(point, epsilon: epsilon)) {
       return false;
     }
     if (isLine) {
-      return ContainsUtil.pointOnSegment(point, start, end, epsilon: 2);
+      return ContainsUtil.pointOnSegment(point, start, end, epsilon: epsilon);
     }
 
     double t = bezier.nearestTValue(Vector2(point.dx, point.dy));
     final at = bezier.pointAt(t);
-    return Offset(point.dx - at.x, point.dy - at.y).distanceSquared < 4;
+    return Offset(point.dx - at.x, point.dy - at.y).distanceSquared <= epsilon * epsilon;
   }
 
   Curve get reversed => Curve(start: end, c1: c2, c2: c1, end: start);
